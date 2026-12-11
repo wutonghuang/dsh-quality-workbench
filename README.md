@@ -4,7 +4,7 @@ AI 测试台是 DSH 左侧栏里的 AI 测试入口：它不执行测试，只�
 
 **兼容性**：需要 DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0`（`package.json` 的 `engines.dsh`），区间外安装/激活会被拒绝。
 
-> **初始包（v0.1.0）**：功能与完整版一致，只带示例数据（1 个内置技能、1 个示例提示词模板、2 个默认分组），不含本机卡片、导入技能或数据库文件；首次加载按当前代码新建数据库，不迁移旧数据。包名、bundle id、路由前缀与 `localStorage` 前缀与完整版相同，**不要**同时安装两者。
+> **初始包（v0.1.0）**：只带示例数据（1 个内置技能、1 个示例提示词模板、2 个默认分组），不含本机卡片、导入技能或数据库文件；首次加载按当前代码新建数据库，不接管历史数据目录里的旧库。包名固定为 `@local/dsh-quality-workbench`，同一个 profile 里只应存在一份该插件。
 
 ## 功能
 
@@ -26,6 +26,6 @@ AI 测试台是 DSH 左侧栏里的 AI 测试入口：它不执行测试，只�
 - `data/quality-workbench.db` — 插件数据；`QUALITY_WORKBENCH_DB` 可改路径，安装目录不可写时回落到 DSH 存储目录；初始包只新建库、不导入旧库；`data/` 不参与打包。
 - `skills/`、`catalog.json` — 内置技能与目录元数据。
 - `locale/*.json`、`cordis.patch.yml`、`docs/DETAIL.md` — 插件元数据、bundle 行与详情文档。
-- `tools/smoke-*.cjs|*.mjs` — 渲染、SQLite、技能 provider 三套冒烟测试。
+- `tools/smoke-*.cjs|*.mjs` — 渲染、SQLite、技能 provider 三套冒烟测试（仓库内开发用，不随 npm 包发布）。
 
-界面细节、数据库表、接口与限制见 [docs/DETAIL.md](docs/DETAIL.md)。
+界面细节、数据库表、接口与限制见 [docs/DETAIL.md](docs/DETAIL.md)，发布内容见 [CHANGELOG.md](CHANGELOG.md)。

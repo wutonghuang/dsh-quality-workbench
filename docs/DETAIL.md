@@ -49,7 +49,7 @@ SQLite 在插件目录的 `data/quality-workbench.db`：`QUALITY_WORKBENCH_DB` �
 
 ## 初始包说明（v0.1.0）
 
-功能与完整版一致，只带示例数据：1 个内置技能 `web-test-case-generator`、1 个示例提示词模板「测试总结报告」、2 个默认分组，不含本机卡片、导入技能或数据库文件。包名 `@local/dsh-quality-workbench`、bundle 挂载 id `dsh-quality-workbench-host`、同源路由前缀 `/quality-workbench/api/*` 与 `localStorage` 前缀 `dsh-quality-workbench:v2:` 都与完整版相同，因此**不要**把两者同时装进同一个 profile。
+只带示例数据：1 个内置技能 `web-test-case-generator`、1 个示例提示词模板「测试总结报告」、2 个默认分组，不含本机卡片、导入技能或数据库文件。包名 `@local/dsh-quality-workbench`、bundle 挂载 id `dsh-quality-workbench-host`、同源路由前缀 `/quality-workbench/api/*` 与 `localStorage` 前缀 `dsh-quality-workbench:v2:` 都是固定的，同一个 profile 里只应存在一份该插件。
 
 ## 限制与兼容性
 
