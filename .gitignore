@@ -1,0 +1,6 @@
+# Runtime SQLite store created inside the package.
+data/
+
+# Python bytecode cache.
+__pycache__/
+*.pyc

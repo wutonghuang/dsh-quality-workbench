@@ -1,0 +1,50 @@
+{
+  "name": "@local/dsh-quality-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI testing workbench for DeepSeek Harness: turns a testing task into a native conversation draft, with skill cards, prompt templates, two-kind groups, a three-state skill switch and SQLite storage.",
+  "type": "module",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "qa",
+    "ai-testing",
+    "skills",
+    "prompt"
+  ],
+  "license": "MIT",
+  "main": "host.js",
+  "exports": {
+    ".": "./host.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "host.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "skills"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  }
+}

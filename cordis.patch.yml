@@ -1,0 +1,5 @@
+# dsh-quality-workbench：AI 测试工作台 bundle。
+# Host 半边只做占位；侧边栏入口、技能库与任务填写页都来自 Client 模块。
+- insert:
+    - id: dsh-quality-workbench-host
+      name: "@local/dsh-quality-workbench"

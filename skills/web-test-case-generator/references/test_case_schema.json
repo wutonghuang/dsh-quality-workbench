@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Web 测试用例",
+  "description": "Web 端功能测试用例 JSON 格式定义，用于 modules_data/ 目录下的单个功能点文件",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "id", "name", "module", "tags", "precondition",
+      "steps", "expected", "mode", "remark", "status", "owner", "priority"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^TC-WEB-.+-\\d+$",
+        "description": "用例编号，格式: TC-WEB-{功能点名称}-{序号}"
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "用例名称，简洁描述测试目的，不超过100字"
+      },
+      "module": {
+        "type": "string",
+        "description": "所属模块路径，格式: {需求模块}/{测试维度}/{功能点名称} 或 {测试维度}/{功能点名称}。测试维度为「功能测试」或「安全测试」"
+      },
+      "tags": {
+        "type": "string",
+        "description": "标签，分号分隔，AI 自由生成 0-4 个标签"
+      },
+      "precondition": {
+        "type": "string",
+        "description": "前置条件，测试执行前的准备条件"
+      },
+      "steps": {
+        "description": "步骤描述，STEP 模式需与 expected 逐行一一对应",
+        "anyOf": [
+          { "type": "string", "description": "字符串格式（内部/示例文件用 '\\n' 分隔）" },
+          { "type": "array", "items": { "type": "string" }, "description": "数组格式（AI 输入用，自动转为字符串）" }
+        ]
+      },
+      "expected": {
+        "description": "预期结果，必须可验证、明确具体",
+        "anyOf": [
+          { "type": "string", "description": "字符串格式（内部/示例文件用 '\\n' 分隔）" },
+          { "type": "array", "items": { "type": "string" }, "description": "数组格式（AI 输入用，自动转为字符串）" }
+        ]
+      },
+      "mode": {
+        "type": "string",
+        "enum": ["STEP", "TEXT"],
+        "default": "STEP",
+        "description": "编辑模式：STEP=步骤与预期逐条对应，TEXT=整体文本描述"
+      },
+      "remark": {
+        "type": "string",
+        "default": "",
+        "description": "备注，核心测试重点补充"
+      },
+      "status": {
+        "type": "string",
+        "default": "Prepare",
+        "description": "用例状态，默认为 Prepare"
+      },
+      "owner": {
+        "type": "string",
+        "default": "",
+        "description": "责任人，导入后在测试平台中维护"
+      },
+      "priority": {
+        "type": "string",
+        "enum": ["P0", "P1", "P2", "P3"],
+        "description": "用例等级：P0=核心，P1=重要，P2=一般，P3=低频"
+      }
+    },
+    "additionalProperties": false
+  },
+  "minItems": 1
+}

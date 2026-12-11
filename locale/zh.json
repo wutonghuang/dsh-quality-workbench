@@ -1,0 +1,7 @@
+{
+    "meta": {
+        "title": "AI 测试台",
+        "description": "AI 测试台：把测试任务整理成新的原生会话草稿，含技能卡片、提示词模板、两分类分组与三态技能开关；数据存插件自带的 SQLite。需要 DeepSeek Harness 0.2.2-rc.5 及以上、低于 0.3.0。",
+        "detail": "docs/DETAIL.md"
+    }
+}

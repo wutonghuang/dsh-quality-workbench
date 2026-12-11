@@ -1,0 +1,7 @@
+{
+    "meta": {
+        "title": "AI test workbench",
+        "description": "AI test workbench: turns a testing task into a new native DSH conversation draft, with skill cards, prompt templates, two-kind groups and a three-state skill switch; data lives in the plugin's own SQLite. Requires DeepSeek Harness 0.2.2-rc.5 or newer and below 0.3.0.",
+        "detail": "docs/DETAIL.md"
+    }
+}
