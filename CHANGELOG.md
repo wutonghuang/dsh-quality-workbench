@@ -15,7 +15,7 @@
 - **交互**：所有下拉均为可输入检索的组合框（210px 高度上限、↑/↓、Enter/Esc、空结果提示）；自由文本显示「已用 / 上限」（标题 300、一句话说明 1000、正文 50000），超长粘贴按上限截断并提示；回到顶部按钮；文案随 DSH 中英文切换。
 - **接口**：六条同源路由（`skills/import`、`skills/delete`、`skills/state`、`skill-cards`、`prompts`、`groups`）；写接口要求 `content-type: application/json` 与 `x-quality-workbench: 1`，并校验 `Origin` / `Sec-Fetch-Site`。
 - **存储**：`data/quality-workbench.db`，六张表（`prompt_cards`、`prompt_overrides`、`groups`、`skill_cards`、`skill_states`、`hidden_builtins`）；仅最近发起列表留在浏览器 `localStorage`；首次加载新建库，不接管历史数据目录里的旧库。
-- **兼容**：DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0`（`engines.dsh`）。
+- **兼容**：DeepSeek Harness `>=0.2.2-rc.5 <0.4.0-0`（`engines.dsh`）。
 
 ### 校验
 

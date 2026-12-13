@@ -83,8 +83,11 @@ function loadAndRender(patchName, source, seed = {}, locale = 'zh') {
   fs.unlinkSync(tempPath);
 
   if (!loaded.definition) throw new Error('client module did not register with the loader');
-  if (loaded.definition.id !== '@local/dsh-quality-workbench') {
-    throw new Error('unexpected module id: ' + loaded.definition.id);
+  // The loader id must equal the package name, so read it instead of pinning a
+  // literal: renaming the package stays green.
+  const expectedId = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).name;
+  if (loaded.definition.id !== expectedId) {
+    throw new Error('unexpected module id: ' + loaded.definition.id + ', expected ' + expectedId);
   }
 
   const registered = {};

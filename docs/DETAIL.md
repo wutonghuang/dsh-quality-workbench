@@ -1,6 +1,6 @@
 # AI 测试台（初始包）
 
-AI 测试台（`@local/dsh-quality-workbench`）把测试任务整理成 DSH 原生会话草稿：不执行测试，也不读取会话内容。
+AI 测试台（`dsh-quality-workbench`）把测试任务整理成 DSH 原生会话草稿：不执行测试，也不读取会话内容。
 
 ## 界面
 
@@ -49,10 +49,10 @@ SQLite 在插件目录的 `data/quality-workbench.db`：`QUALITY_WORKBENCH_DB` �
 
 ## 初始包说明（v0.1.0）
 
-只带示例数据：1 个内置技能 `web-test-case-generator`、1 个示例提示词模板「测试总结报告」、2 个默认分组，不含本机卡片、导入技能或数据库文件。包名 `@local/dsh-quality-workbench`、bundle 挂载 id `dsh-quality-workbench-host`、同源路由前缀 `/quality-workbench/api/*` 与 `localStorage` 前缀 `dsh-quality-workbench:v2:` 都是固定的，同一个 profile 里只应存在一份该插件。
+只带示例数据：1 个内置技能 `web-test-case-generator`、1 个示例提示词模板「测试总结报告」、2 个默认分组，不含本机卡片、导入技能或数据库文件。包名 `dsh-quality-workbench`、bundle 挂载 id `dsh-quality-workbench-host`、同源路由前缀 `/quality-workbench/api/*` 与 `localStorage` 前缀 `dsh-quality-workbench:v2:` 都是固定的，同一个 profile 里只应存在一份该插件。
 
 ## 限制与兼容性
 
 - 本版本不执行测试、不读取会话内容，也不提供团队同步或后端存储；删除内置内容只写一条 `hidden_builtins` 记录，随时可恢复。
 - 导入技能会真实写入包内 `skills/`，需要该目录可写；同名技能被拒绝，Git/远程目录不支持；多个包注册同名技能时由 DSH 按 provider 优先级选择，本包为 bundled 源（rank 600）。
-- 需要 DeepSeek Harness `>=0.2.2-rc.5 <0.3.0-0`（`engines.dsh`），区间外安装/激活会被拒绝并返回 `incompatible-version`。Client 半使用 `main` 与 `sidebar.panellist` Slot；Host 半使用 `ctx.skills` 与 `ctx.webServer`，缺少 `webServer` 时只有导入/删除接口不可用；数据库不可用时页面退化为只读的本地数据；打开会话依赖 `uiWorkspace.startSession`，失败会提示而不是静默。
+- 需要 DeepSeek Harness `>=0.2.2-rc.5 <0.4.0-0`（`engines.dsh`，即 0.2.2-rc.5 起、0.4.0 之前的 0.2.x 与 0.3.x），区间外安装/激活会被拒绝并返回 `incompatible-version`。Client 半使用 `main` 与 `sidebar.panellist` Slot；Host 半使用 `ctx.skills` 与 `ctx.webServer`，缺少 `webServer` 时只有导入/删除接口不可用；数据库不可用时页面退化为只读的本地数据；打开会话依赖 `uiWorkspace.startSession`，失败会提示而不是静默。

@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-quality-workbench',
+  id: 'dsh-quality-workbench',
   factory(require) {
     const React = require('react');
     const ReactDOM = require('react-dom');
