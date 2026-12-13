@@ -2,6 +2,17 @@
 
 本文件记录本插件的发布内容。版本号遵循 `package.json` 的 `version`。
 
+## v0.1.1（2026-12-13）
+
+兼容升级。
+
+### 变更
+
+- 包名由 `@local/dsh-quality-workbench` 调整为 `dsh-quality-workbench`，并移除 `private`，可用于 npm 发布；Client 模块 id 与 bundle 配置同步更新。
+- `engines.dsh` 上限由 `0.3.0` 放宽到 `0.4.0`，兼容 `>=0.2.2-rc.5 <0.4.0-0`（即 0.2.x 与 0.3.x）。
+- README、DETAIL 与中英文 locale 的兼容性说明同步更新。
+- 渲染冒烟测试改为从 `package.json` 读取模块 id，避免包名变更后误报。
+
 ## v0.1.0（2026-12-11）
 
 初次发布。DSH 左侧栏的 AI 测试工作台：把测试任务整理成原生会话草稿；随包带 1 个可直接调用的 QA 技能与 1 个示例提示词模板，业务数据存插件自带的 SQLite。

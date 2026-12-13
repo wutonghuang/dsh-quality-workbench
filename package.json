@@ -1,6 +1,6 @@
 {
   "name": "dsh-quality-workbench",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI testing workbench for DeepSeek Harness: turns a testing task into a native conversation draft, with skill cards, prompt templates, two-kind groups, a three-state skill switch and SQLite storage.",
   "type": "module",
   "keywords": [
