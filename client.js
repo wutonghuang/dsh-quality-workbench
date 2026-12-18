@@ -733,6 +733,16 @@ const LIMITS = {
         : node;
     }
 
+    /**
+     * A modal scrim rendered through the body portal: DSH clips a plugin page
+     * with `overflow: hidden`/`clip` and animates columns with transforms, so a
+     * fixed overlay kept inside the page tree is re-anchored to (and cut by) the
+     * page box. Portalling keeps it the size of the window.
+     */
+    function Scrim({ children, ...rest }) {
+      return portalToBody(h('div', rest, children));
+    }
+
     function buildTaskPrompt(skill, text) {
       const body = String(text || '').trim();
       if (!body) return '';
@@ -917,6 +927,7 @@ const LIMITS = {
 
     const CSS = `
 .qaw-root{--qaw-on-brand:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base));--qaw-combo-list-h:210px;height:100%;min-height:100%;overflow:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.qaw-scrim{--qaw-on-brand:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-bg-base));--qaw-combo-list-h:210px}
 .qaw-root *{box-sizing:border-box}
 .qaw-root button,.qaw-root input,.qaw-root select,.qaw-root textarea{font-family:inherit}
 .qaw-page{max-width:1260px;margin:0 auto;padding:24px 28px 44px}
@@ -1129,9 +1140,9 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
 .qaw-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:34px 20px;color:var(--dsw-alias-label-secondary);font-size:12px;text-align:center}
 .qaw-emptyIcon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 10%,transparent)}
 .qaw-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px;padding-top:12px;border-top:1px solid var(--dsw-alias-border-l1);font-size:11px;color:var(--dsw-alias-label-secondary)}
-.qaw-scrim{position:fixed;inset:0;z-index:900;background:rgba(8,12,20,.38);backdrop-filter:blur(1px);display:grid;place-items:center;padding:20px;animation:qawFade .15s ease}
-.qaw-scrim--drawer{place-items:stretch;padding:0;justify-items:end}
-.qaw-modal{width:min(540px,100%);max-height:88vh;overflow:auto;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.24);animation:qawPop .16s ease}
+.qaw-scrim{position:fixed;inset:0;z-index:900;background:rgba(8,12,20,.38);backdrop-filter:blur(1px);display:grid;place-items:center;padding:20px;padding-top:var(--dsh-frame-overlay-top,20px);overflow:auto;animation:qawFade .15s ease}
+.qaw-scrim--drawer{display:flex;align-items:stretch;justify-content:flex-end;top:var(--dsh-frame-chrome-top,0px);padding:0}
+.qaw-modal{width:min(540px,100%);max-height:min(88vh,calc(100dvh - 32px));overflow:auto;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.24);animation:qawPop .16s ease}
 .qaw-modal--detail{width:min(640px,100%)}
 .qaw-detailHeadMain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .qaw-modalBody--detail{gap:0;padding:16px 18px 18px}
@@ -1150,11 +1161,11 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
 .qaw-textarea--sm{min-height:84px;font-size:12.5px}
 .qaw-modalFoot{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--dsw-alias-border-l1)}
 .qaw-errorText{font-size:11.5px;color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 55%,var(--dsw-alias-label-primary))}
-.qaw-drawer{width:min(460px,94vw);height:100%;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l2);box-shadow:-18px 0 50px rgba(0,0,0,.18);animation:qawSlide .18s ease}
-.qaw-drawerHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+.qaw-drawer{width:min(460px,94vw);height:100%;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--dsw-alias-bg-layer-1);border-left:1px solid var(--dsw-alias-border-l2);box-shadow:-18px 0 50px rgba(0,0,0,.18);animation:qawSlide .18s ease}
+.qaw-drawerHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex:none;padding:16px 18px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
 .qaw-drawerTitle{font-size:15px;font-weight:600;line-height:1.4}
-.qaw-drawerBody{flex:1;overflow:auto;padding:15px 18px 24px}
-.qaw-drawerFoot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.qaw-drawerBody{flex:1 1 auto;min-height:0;overflow:auto;padding:15px 18px 24px}
+.qaw-drawerFoot{display:flex;gap:8px;flex:none;padding:12px 18px;border-top:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
 .qaw-drawerFoot .qaw-btn{flex:1;justify-content:center}
 .qaw-drawerSection{margin-top:18px;padding-top:14px;border-top:1px solid var(--dsw-alias-border-l1)}
 .qaw-drawerSectionTitle{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-secondary);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
@@ -2220,7 +2231,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
           prompt: prompt.trim(),
         });
       };
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim',
         onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
       },
@@ -2295,7 +2306,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
 
     function ConfirmDialog({ t, title, message, confirmLabel, danger, busy, error, onClose, onConfirm }) {
       useEscape(onClose);
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim',
         onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
       },
@@ -2359,7 +2370,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
           setError(groupErrorMessage(t, failure));
         }
       };
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim',
         onMouseDown: (event) => { if (event.target === event.currentTarget && !busy) onClose(); },
       },
@@ -2732,7 +2743,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         }
       };
 
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim',
         onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
       },
@@ -2844,7 +2855,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         }
         onCreate({ title: trimmed, desc, prompt, group: resolveGroupId(group, groups), skillId });
       };
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim',
         onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
       },
@@ -2911,7 +2922,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
       const [confirming, setConfirming] = React.useState(false);
       useEscape(onClose);
       const tone = skill.tone || categoryTone(skill.category);
-      return h('div', {
+      return h(Scrim, {
         className: 'qaw-scrim qaw-scrim--drawer',
         onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
       },
@@ -3434,7 +3445,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
       }, []);
 
       const addCustomSkill = async (input) => {
-        const title = input.name.trim().slice(0, 40);
+        const title = input.name.trim().slice(0, LIMITS.cardName);
         const skillName = (typeof input.skillName === 'string' && input.skillName.trim() !== ''
           ? input.skillName.trim()
           : title).slice(0, 64);
@@ -3444,8 +3455,8 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
           name: skillName,
           title,
           category: input.category,
-          summary: String(input.summary || '').trim().slice(0, 120) || title,
-          prompt: String(input.prompt || '').trim().slice(0, 12000)
+          summary: String(input.summary || '').trim().slice(0, LIMITS.desc) || title,
+          prompt: String(input.prompt || '').trim().slice(0, LIMITS.prompt)
             || `请使用「${skillName}」方法完成下面的任务。\n\n任务：\n【描述任务与上下文】`,
           installed: input.installed === true,
           skillDir: input.installed && typeof input.skillDir === 'string' ? input.skillDir : '',
@@ -3584,11 +3595,11 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         const existing = (Array.isArray(customSkills) ? customSkills : [])
           .find((item) => item && item.id === id);
         if (!existing) return;
-        const title = String(input.name || '').trim().slice(0, 40);
+        const title = String(input.name || '').trim().slice(0, LIMITS.cardName);
         if (!title) return;
         const skillName = typeof existing.name === 'string' && existing.name ? existing.name : title;
-        const summary = String(input.summary || '').trim().slice(0, 120) || title;
-        const prompt = String(input.prompt || '').trim().slice(0, 12000)
+        const summary = String(input.summary || '').trim().slice(0, LIMITS.desc) || title;
+        const prompt = String(input.prompt || '').trim().slice(0, LIMITS.prompt)
           || `请使用「${skillName}」方法完成下面的任务。\n\n任务：\n【描述任务与上下文】`;
         const card = {
           id: existing.id,
@@ -3615,12 +3626,12 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
       };
 
       const addPromptCard = (input) => {
-        const title = input.title.trim().slice(0, 60);
+        const title = input.title.trim().slice(0, LIMITS.title);
         const card = {
           id: 'prompt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
           title,
-          desc: input.desc.trim().slice(0, 120),
-          prompt: input.prompt.trim().slice(0, 12000),
+          desc: input.desc.trim().slice(0, LIMITS.desc),
+          prompt: input.prompt.trim().slice(0, LIMITS.prompt),
           skillId: input.skillId === '' || input.skillId === 'auto' || skills.some((item) => item.id === input.skillId)
             ? input.skillId
             : 'auto',
@@ -3674,9 +3685,9 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         const card = promptCards.find((item) => item.id === id);
         if (!card) return;
         const next = {
-          title: String(input.title || '').trim().slice(0, 60),
-          desc: String(input.desc || '').trim().slice(0, 120),
-          prompt: String(input.prompt || '').trim().slice(0, 12000),
+          title: String(input.title || '').trim().slice(0, LIMITS.title),
+          desc: String(input.desc || '').trim().slice(0, LIMITS.desc),
+          prompt: String(input.prompt || '').trim().slice(0, LIMITS.prompt),
           skillId: input.skillId === '' || input.skillId === 'auto' || skills.some((item) => item.id === input.skillId)
             ? input.skillId
             : 'auto',

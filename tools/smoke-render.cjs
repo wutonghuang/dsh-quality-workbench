@@ -699,6 +699,24 @@ function checkSource(source) {
   if (!source.includes('onExportFiltered(visible)') || !source.includes('disabled: visible.length === 0')) {
     throw new Error('the prompts page should export the templates matching the current filters');
   }
+  if (/slice\(0, ?(40|60|120|12000)\)/.test(source)) {
+    throw new Error('save-time caps must come from LIMITS, not inline numbers');
+  }
+  if ((source.match(/h\(Scrim, \{/g) || []).length < 6) {
+    throw new Error('every modal scrim must render through the body portal');
+  }
+  if (!source.includes('max-height:min(88vh,calc(100dvh - 32px))')) {
+    throw new Error('a modal must never grow taller than the window');
+  }
+  if (!source.includes('.qaw-scrim--drawer{display:flex')) {
+    throw new Error('the drawer must stretch to the window height');
+  }
+  if (!source.includes('.qaw-drawerBody{flex:1 1 auto;min-height:0')) {
+    throw new Error('the drawer body must shrink and scroll inside the drawer');
+  }
+  if (!source.includes('top:var(--dsh-frame-chrome-top,0px)')) {
+    throw new Error('the drawer must start below the window caption strip');
+  }
   if (!source.includes('function CharCount(') || !source.includes('LIMITS.prompt')) {
     throw new Error('every limited field should show a counter');
   }
