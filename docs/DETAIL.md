@@ -27,7 +27,7 @@ SQLite 在插件目录的 `data/quality-workbench.db`：`QUALITY_WORKBENCH_DB` �
 | `skill_states` | 每个技能的三态开关 |
 | `hidden_builtins` | 被删除的内置技能/模板：`kind`、`ref`、`prev_state`（恢复时还原的开关状态） |
 
-首次打开只写入两个默认分组「其他（技能）」「其他（提示词）」。提示词导出为 JSON：`format`、`version`（2）、`exportedAt`、`counts`、`groups`、`templates`（生效快照，带 `edited` 标记）、`custom`、`overrides`；导入按 ID 合并，上限 8 MB，结构错误会提示并放弃。
+首次打开只写入两个默认分组「其他（技能）」「其他（提示词）」。提示词导出为 JSON：`format`、`version`（2）、`exportedAt`、`counts`、`groups`（含 `descr`）、`templates`（生效快照，带 `edited` 标记）、`custom`、`overrides`；提示词页可按当前关键词与分组筛选后导出筛选结果（只含可见项及其模板覆盖、被引用的分组，文件名带 `-filtered`）。导入按 ID 合并，上限 8 MB，结构错误会提示并放弃；文件内 `kind: prompt` 的分组本地没有时自动创建（同名分组复用；id 被占用时重新分配并重映射），卡片与模板覆盖随分组归属导入，找不到的分组回落「其他」；技能分组不导入。
 
 ## 接口
 
@@ -47,7 +47,7 @@ SQLite 在插件目录的 `data/quality-workbench.db`：`QUALITY_WORKBENCH_DB` �
 
 删除已安装卡片调用 `POST skills/delete`：内置技能拒绝（`bundled-skill`）；目标限制在 `skills/<name>/`，拒绝符号链接、非目录与越界路径；先把目录移到 `.trash/` 作备份，再从 `catalog.json` 移除（写回失败则回滚），成功后清理备份并 `invalidate()`。删除不可撤销；`.trash/` 不参与打包，也不会被注册为技能。
 
-## 初始包说明（v0.1.0）
+## 初始包说明（v0.1.2）
 
 只带示例数据：1 个内置技能 `web-test-case-generator`、1 个示例提示词模板「测试总结报告」、2 个默认分组，不含本机卡片、导入技能或数据库文件。包名 `dsh-quality-workbench`、bundle 挂载 id `dsh-quality-workbench-host`、同源路由前缀 `/quality-workbench/api/*` 与 `localStorage` 前缀 `dsh-quality-workbench:v2:` 都是固定的，同一个 profile 里只应存在一份该插件。
 
@@ -55,4 +55,4 @@ SQLite 在插件目录的 `data/quality-workbench.db`：`QUALITY_WORKBENCH_DB` �
 
 - 本版本不执行测试、不读取会话内容，也不提供团队同步或后端存储；删除内置内容只写一条 `hidden_builtins` 记录，随时可恢复。
 - 导入技能会真实写入包内 `skills/`，需要该目录可写；同名技能被拒绝，Git/远程目录不支持；多个包注册同名技能时由 DSH 按 provider 优先级选择，本包为 bundled 源（rank 600）。
-- 需要 DeepSeek Harness `>=0.2.2-rc.5 <0.4.0-0`（`engines.dsh`，即 0.2.2-rc.5 起、0.4.0 之前的 0.2.x 与 0.3.x），区间外安装/激活会被拒绝并返回 `incompatible-version`。Client 半使用 `main` 与 `sidebar.panellist` Slot；Host 半使用 `ctx.skills` 与 `ctx.webServer`，缺少 `webServer` 时只有导入/删除接口不可用；数据库不可用时页面退化为只读的本地数据；打开会话依赖 `uiWorkspace.startSession`，失败会提示而不是静默。
+- 不限制 DeepSeek Harness 版本（不声明 `engines.dsh`，也没有 DSH 的 `peerDependencies`），不会因版本被拒绝安装或激活。Client 半使用 `main` 与 `sidebar.panellist` Slot；Host 半使用 `ctx.skills` 与 `ctx.webServer`，缺少 `webServer` 时只有导入/删除接口不可用；数据库不可用时页面退化为只读的本地数据；打开会话依赖 `uiWorkspace.startSession`，失败会提示而不是静默。

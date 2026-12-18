@@ -360,7 +360,7 @@ const scenarios = [
     patch: (src) => src.replace("React.useState('overview')", "React.useState('prompts')")
       .replace("const [activeGroup, setActiveGroup] = React.useState('all');", "const [activeGroup, setActiveGroup] = React.useState('defect');"),
     seed: promptsSeed,
-    expect: ['筛选出 2 / 5 个模板', '缺陷复现与最小化', '缺陷单整理'],
+    expect: ['筛选出 2 / 5 个模板', '缺陷复现与最小化', '缺陷单整理', '导出筛选结果'],
     check(html) {
       if (html.includes('补充边界与异常用例')) throw new Error('filtered-out template should be hidden');
     },
@@ -695,6 +695,9 @@ function checkSource(source) {
   }
   if (source.includes('maxLength: 12000') || source.includes('maxLength: 120,')) {
     throw new Error('field lengths must come from LIMITS, not inline numbers');
+  }
+  if (!source.includes('onExportFiltered(visible)') || !source.includes('disabled: visible.length === 0')) {
+    throw new Error('the prompts page should export the templates matching the current filters');
   }
   if (!source.includes('function CharCount(') || !source.includes('LIMITS.prompt')) {
     throw new Error('every limited field should show a counter');

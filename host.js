@@ -665,7 +665,66 @@ function createPromptStore() {
     return { ...fields, group }
   }
 
-  function importSnapshot(custom, overrides) {
+  /**
+   * Create the prompt groups a backup names when this database has no group
+   * with that name. A group is matched by name first, then its id is reused;
+   * an id already taken by another group gets a fresh one and the file id is
+   * remapped. Only prompt groups are adopted: skill categories stay local.
+   * @returns the file id → local id map and how many groups were created.
+   */
+  function adoptImportGroups(fileGroups) {
+    const list = Array.isArray(fileGroups) ? fileGroups.slice(0, 200) : []
+    const map = new Map()
+    const now = Date.now()
+    let created = 0
+    for (const entry of list) {
+      if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+      if (entry.kind !== undefined && entry.kind !== 'prompt') continue
+      let name
+      try {
+        name = readGroupName(entry.name)
+      } catch {
+        continue
+      }
+      let descr = ''
+      try {
+        descr = readGroupDescr(entry.descr)
+      } catch {
+        descr = ''
+      }
+      const key = groupNameKey(name)
+      const rawId = typeof entry.id === 'string' ? entry.id.trim() : ''
+      const byName = selectGroupByKey.get('prompt', key)
+      if (byName !== undefined) {
+        if (rawId !== '') map.set(rawId, byName.id)
+        continue
+      }
+      const usableId = rawId !== '' && rawId.length <= 200 && !/[\u0000-\u001f\u007f]/u.test(rawId)
+        && selectGroup.get(rawId) === undefined
+      const id = usableId
+        ? rawId
+        : 'group-' + (now + created).toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+      try {
+        insertGroup.run(id, 'prompt', name, key, descr, new Date(now + created * 1000).toISOString())
+      } catch {
+        continue
+      }
+      created += 1
+      if (rawId !== '') map.set(rawId, id)
+    }
+    return { map, created }
+  }
+
+  /** Point an imported card at the local group its file group was adopted as. */
+  function remapImportedGroup(card, groupMap) {
+    if (card === null || typeof card !== 'object' || Array.isArray(card)) return card
+    const raw = typeof card.group === 'string' ? card.group.trim() : ''
+    if (raw === '' || !groupMap.has(raw)) return card
+    const local = groupMap.get(raw)
+    return local === raw ? card : { ...card, group: local }
+  }
+
+  function importSnapshot(custom, overrides, fileGroups) {
     const cards = Array.isArray(custom) ? custom.slice(0, 500) : []
     const templates = overrides !== null && typeof overrides === 'object' && !Array.isArray(overrides)
       ? Object.entries(overrides).slice(0, 200)
@@ -673,12 +732,17 @@ function createPromptStore() {
     db.exec('BEGIN')
     let importedCards = 0
     let importedOverrides = 0
+    let importedGroups = 0
+    let groupMap = new Map()
     try {
+      const adopted = adoptImportGroups(fileGroups)
+      groupMap = adopted.map
+      importedGroups = adopted.created
       for (const card of cards) {
         if (card === null || typeof card !== 'object') continue
         try {
           const id = promptKey(card.id, /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u, '提示词 id')
-          saveCard(id, card)
+          saveCard(id, remapImportedGroup(card, groupMap))
           importedCards += 1
         } catch (error) {
           if (!error || error.code !== 'invalid-prompt') throw error
@@ -688,7 +752,7 @@ function createPromptStore() {
         if (card === null || typeof card !== 'object') continue
         try {
           const id = promptKey(templateId, /^[a-z0-9][a-z0-9-]{0,79}$/u, '模板 id')
-          saveOverride(id, card)
+          saveOverride(id, remapImportedGroup(card, groupMap))
           importedOverrides += 1
         } catch (error) {
           if (!error || error.code !== 'invalid-prompt') throw error
@@ -703,7 +767,7 @@ function createPromptStore() {
       }
       throw error
     }
-    return { cards: importedCards, overrides: importedOverrides }
+    return { cards: importedCards, overrides: importedOverrides, groups: importedGroups }
   }
 
   function listGroups() {
@@ -1351,8 +1415,8 @@ export function apply(ctx) {
             return
           }
           if (action === 'import') {
-            const imported = promptStore.importSnapshot(body.custom, body.overrides)
-            sendJson(response, 200, { ok: true, imported, ...promptStore.snapshot() })
+            const imported = promptStore.importSnapshot(body.custom, body.overrides, body.groups)
+            sendJson(response, 200, { ok: true, imported, ...promptStore.snapshot(), groups: promptStore.listGroups() })
             return
           }
           if (action === 'hide' || action === 'restore') {

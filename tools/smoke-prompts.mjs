@@ -412,6 +412,58 @@ try {
     throw new Error('restoring the built-in template failed')
   }
 
+  // Importing prompts adopts the prompt groups named by the backup.
+  const importedPreset = await call(route.handler, 'POST', {
+    action: 'import',
+    custom: [
+      { id: 'import-new-group', title: '导入到新分组', prompt: 'p', group: 'group-import-1' },
+      { id: 'import-by-name', title: '导入到同名分组', prompt: 'p', group: 'legacy-other' },
+      { id: 'import-skill-group', title: '导入到技能分组', prompt: 'p', group: 'group-skill-1' },
+      { id: 'import-unknown', title: '导入到未知分组', prompt: 'p', group: 'group-missing' },
+    ],
+    overrides: {
+      'test-summary-report': { title: '导入覆盖', prompt: 'p', group: 'group-import-1' },
+    },
+    groups: [
+      { id: 'group-import-1', kind: 'prompt', name: '导入分组', descr: '从备份恢复的分组说明' },
+      { id: 'legacy-other', kind: 'prompt', name: '其他' },
+      { id: 'group-skill-1', kind: 'skill', name: '导入技能分组' },
+    ],
+  })
+  if (importedPreset.status !== 200) throw new Error('prompt import with groups failed: ' + importedPreset.status)
+  if (!importedPreset.payload.imported || importedPreset.payload.imported.groups !== 1) {
+    throw new Error('import should create exactly one missing prompt group, got ' + JSON.stringify(importedPreset.payload.imported))
+  }
+  const presetGroups = importedPreset.payload.groups || []
+  const createdGroup = presetGroups.find(group => group.id === 'group-import-1')
+  if (!createdGroup || createdGroup.kind !== 'prompt' || createdGroup.name !== '导入分组'
+    || createdGroup.descr !== '从备份恢复的分组说明') {
+    throw new Error('the missing prompt group was not created from the backup: ' + JSON.stringify(presetGroups))
+  }
+  if (presetGroups.filter(group => group.kind === 'prompt' && group.name === '其他').length !== 1) {
+    throw new Error('an existing group with the same name should be reused, not duplicated')
+  }
+  if (presetGroups.some(group => group.name === '导入技能分组')) {
+    throw new Error('a prompt import must not create skill groups')
+  }
+  const importedById = {}
+  for (const card of importedPreset.payload.custom || []) importedById[card.id] = card
+  if (importedById['import-new-group'].group !== 'group-import-1') {
+    throw new Error('the card in the new group lost its group')
+  }
+  if (importedById['import-by-name'].group !== 'other') {
+    throw new Error('a card in a same-name group should map to the existing group, got ' + importedById['import-by-name'].group)
+  }
+  if (importedById['import-skill-group'].group !== 'other') {
+    throw new Error('a skill-group reference must fall back to other')
+  }
+  if (importedById['import-unknown'].group !== 'other') {
+    throw new Error('an unknown group must fall back to other')
+  }
+  if (!importedPreset.payload.overrides || importedPreset.payload.overrides['test-summary-report'].group !== 'group-import-1') {
+    throw new Error('an imported template override should keep the adopted group')
+  }
+
   const hostSource = readFileSync(new URL('../host.js', import.meta.url), 'utf8')
   if (!hostSource.includes("join(packageDir, 'data')")) {
     throw new Error('the store should live in the package data folder')
@@ -435,6 +487,7 @@ try {
   console.log('PASS data directory: package data folder with a read-only fallback, no legacy adoption')
   console.log('PASS skill cards: stored in skill_cards, validated, imported once, moved on group delete, deleted in bulk, untrusted writes rejected')
   console.log('PASS built-in template: removable, validated, restorable, tombstone persisted')
+  console.log('PASS prompt import: missing prompt groups are created, same-name groups reused, skill groups ignored, card/override groups remapped')
 } finally {
   if (typeof closeDatabase === 'function') closeDatabase()
   await rm(tempDir, { recursive: true, force: true }).catch(() => {})

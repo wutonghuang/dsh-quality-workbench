@@ -267,9 +267,13 @@ const LIMITS = {
       '正在导入…': 'Importing…',
       '已导出提示词': 'Prompts exported',
       '已导出提示词：{t} 条模板、{c} 条自建卡片、{o} 条模板修改': 'Prompts exported: {t} templates, {c} custom cards, {o} template edits',
+      '导出筛选结果': 'Export filtered',
+      '导出当前筛选出的模板': 'Export the templates that match the current filters',
+      '已导出筛选结果：{t} 条模板、{c} 条自建卡片、{o} 条模板修改': 'Filtered prompts exported: {t} templates, {c} custom cards, {o} template edits',
       '该文件只有 {n} 条模板快照，没有可导入的自建卡片或模板修改': 'This file only holds {n} template snapshots; there are no custom cards or template edits to import.',
       '导出提示词失败：{error}': 'Could not export prompts: {error}',
       '已导入提示词：{custom} 个卡片，{overrides} 个模板覆盖': 'Imported {custom} cards and {overrides} template overrides',
+      '已导入提示词：{custom} 个卡片，{overrides} 个模板覆盖，新建 {groups} 个分组': 'Imported {custom} cards and {overrides} template overrides, and created {groups} groups',
       '导入文件不是有效的 JSON': 'The import file is not valid JSON.',
       '导入文件不是有效的提示词备份': 'The import file is not a valid prompt backup.',
       '导入文件没有提示词数据': 'The import file contains no prompt data.',
@@ -316,7 +320,6 @@ const LIMITS = {
       '指南': 'Guide',
       '当前工作区': 'Current workspace',
       '模型跟随当前会话': 'Model follows the session',
-      '{n} 个内置技能': '{n} built-in skills',
       '对话由 DSH 原生会话承载': 'Conversations use native DSH sessions',
       'AI QA COPILOT': 'AI QA COPILOT',
       '把测试任务交给 AI，从一个对话开始': 'Hand a testing task to AI, starting from one conversation',
@@ -1940,7 +1943,12 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         : {};
       const groupList = (Array.isArray(groups) ? groups : [])
         .filter((group) => group && typeof group.id === 'string')
-        .map((group) => ({ id: group.id, kind: group.kind, name: group.name }));
+        .map((group) => ({
+          id: group.id,
+          kind: group.kind,
+          name: group.name,
+          descr: typeof group.descr === 'string' ? group.descr : '',
+        }));
       return {
         format: 'dsh-quality-workbench.prompts',
         version: 2,
@@ -1958,7 +1966,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
       };
     }
 
-    function TemplatesView({ t, templates, skills, groups, onFill, onCopy, onAdd, onDelete, onSave, onExport, onImportFile, onDeleteBuiltin, hiddenTemplates, onRestoreBuiltin }) {
+    function TemplatesView({ t, templates, skills, groups, onFill, onCopy, onAdd, onDelete, onSave, onExport, onExportFiltered, onImportFile, onDeleteBuiltin, hiddenTemplates, onRestoreBuiltin }) {
       const [confirmingId, setConfirmingId] = React.useState(null);
       const [activeGroup, setActiveGroup] = React.useState('all');
       const [keyword, setKeyword] = React.useState('');
@@ -2117,7 +2125,13 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         activeGroup === 'all' && !term
           ? null
           : h('span', { className: 'qaw-cardSub' },
-            t('筛选出 {n} / {m} 个模板').replace('{n}', visible.length).replace('{m}', templates.length))),
+            t('筛选出 {n} / {m} 个模板').replace('{n}', visible.length).replace('{m}', templates.length)),
+        h('button', {
+          type: 'button', className: 'qaw-btn qaw-btn--sm',
+          title: t('导出当前筛选出的模板'),
+          disabled: visible.length === 0,
+          onClick: () => onExportFiltered(visible),
+        }, h(Icon, { name: 'download', size: 12 }), t('导出筛选结果'))),
       h(GroupFilterBar, {
         t,
         label: '分组',
@@ -3766,12 +3780,28 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         return { skills: skillsUsed, prompts: promptsUsed };
       };
 
-      const exportPrompts = () => {
+      const exportPrompts = (subset) => {
+        const filtered = Array.isArray(subset);
+        const picked = filtered ? subset : promptCards;
+        let keptOverrides = templateOverrides;
+        if (filtered) {
+          keptOverrides = {};
+          for (const item of picked) {
+            if (!item || item.custom === true || typeof item.id !== 'string') continue;
+            if (templateOverrides && typeof templateOverrides === 'object' && !Array.isArray(templateOverrides)
+              && Object.prototype.hasOwnProperty.call(templateOverrides, item.id)) {
+              keptOverrides[item.id] = templateOverrides[item.id];
+            }
+          }
+        }
+        const referencedGroups = new Set(picked.map((item) => resolveGroupId(item && item.group, groups)));
         const payload = buildPromptExport({
-          templates: promptCards,
-          custom: customPrompts,
-          overrides: templateOverrides,
-          groups,
+          templates: picked,
+          custom: filtered ? picked.filter((item) => item && item.custom === true) : customPrompts,
+          overrides: keptOverrides,
+          groups: filtered
+            ? (Array.isArray(groups) ? groups : []).filter((group) => group && referencedGroups.has(group.id))
+            : groups,
         });
         try {
           if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof Blob === 'undefined') {
@@ -3781,12 +3811,15 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
           const url = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = url;
-          link.download = 'dsh-quality-workbench-prompts-' + new Date().toISOString().slice(0, 10) + '.json';
+          link.download = 'dsh-quality-workbench-prompts' + (filtered ? '-filtered' : '')
+            + '-' + new Date().toISOString().slice(0, 10) + '.json';
           document.body.appendChild(link);
           link.click();
           link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          notify(t('已导出提示词：{t} 条模板、{c} 条自建卡片、{o} 条模板修改')
+          notify(t(filtered
+            ? '已导出筛选结果：{t} 条模板、{c} 条自建卡片、{o} 条模板修改'
+            : '已导出提示词：{t} 条模板、{c} 条自建卡片、{o} 条模板修改')
             .replace('{t}', payload.counts.templates)
             .replace('{c}', payload.counts.custom)
             .replace('{o}', payload.counts.overrides));
@@ -3832,6 +3865,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
         const overrides = payload.overrides && typeof payload.overrides === 'object' && !Array.isArray(payload.overrides)
           ? payload.overrides
           : {};
+        const fileGroups = Array.isArray(payload.groups) ? payload.groups : [];
         if (custom.length === 0 && Object.keys(overrides).length === 0) {
           const snapshot = Array.isArray(payload.templates) ? payload.templates.length : 0;
           notify(snapshot
@@ -3851,17 +3885,19 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
             action: 'import',
             custom,
             overrides,
+            groups: fileGroups,
           });
-          setCustomPrompts(Array.isArray(data.custom) ? data.custom : []);
-          setTemplateOverrides(data.overrides && typeof data.overrides === 'object' && !Array.isArray(data.overrides)
-            ? data.overrides
-            : {});
+          applyGroupSnapshot(data);
           const counts = data.imported && typeof data.imported === 'object'
             ? data.imported
-            : { cards: custom.length, overrides: Object.keys(overrides).length };
-          notify(t('已导入提示词：{custom} 个卡片，{overrides} 个模板覆盖')
+            : { cards: custom.length, overrides: Object.keys(overrides).length, groups: 0 };
+          const createdGroups = typeof counts.groups === 'number' ? counts.groups : 0;
+          notify(t(createdGroups > 0
+            ? '已导入提示词：{custom} 个卡片，{overrides} 个模板覆盖，新建 {groups} 个分组'
+            : '已导入提示词：{custom} 个卡片，{overrides} 个模板覆盖')
             .replace('{custom}', counts.cards)
-            .replace('{overrides}', counts.overrides));
+            .replace('{overrides}', counts.overrides)
+            .replace('{groups}', createdGroups));
           return true;
         } catch (failure) {
           notify(t('导入提示词失败：{error}').replace('{error}', failure && failure.message ? failure.message : String(failure)), 'error');
@@ -3904,6 +3940,7 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
           onDelete: deletePromptCard,
           onSave: savePromptCard,
           onExport: exportPrompts,
+          onExportFiltered: (visible) => exportPrompts(visible),
           onImportFile: importPromptsFile,
           onDeleteBuiltin: deleteBuiltinTemplate,
           hiddenTemplates: hiddenBuiltins.templates,
@@ -3962,7 +3999,6 @@ button.qaw-trigger[aria-pressed="true"]{border-color:var(--dsw-alias-brand-prima
             h('span', { className: 'qaw-mini' }, h(Icon, { name: 'folder', size: 12 }), t('当前工作区')),
             h('span', null, '/'),
             h('span', { className: 'qaw-mini' }, h(Icon, { name: 'user', size: 12 }), t('模型跟随当前会话')),
-            h(Chip, { tone: 'brand' }, t('{n} 个内置技能').replace('{n}', skills.filter((item) => !item.custom).length)),
             h('span', { className: 'qaw-spacer' }),
             h('span', { className: 'qaw-mini' }, h(Icon, { name: 'info', size: 12 }), t('对话由 DSH 原生会话承载'))),
           h('nav', { className: 'qaw-tabs', role: 'tablist', 'aria-label': t('AI 测试台') },
